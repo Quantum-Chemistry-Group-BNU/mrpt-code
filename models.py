@@ -1,0 +1,75 @@
+import pyscf
+from pyscf import gto
+
+def get_model(molecule, basis, r, dist=10.0, verbose=0):
+    mol = gto.Mole()
+    
+    if molecule == 'h2':
+        mol.atom = [
+            ['H', ( 0., 0.    , 0. )],
+            ['H', ( 0., 0.    , r  )]
+        ]
+
+    elif molecule == 'h2+':
+        mol.atom = [
+            ['H', ( 0., 0.    , 0. )],
+            ['H', ( 0., 0.    , r  )]
+        ]
+        mol.charge = 1
+        mol.spin = 1
+
+    elif molecule == 'he2+':
+        mol.atom = [
+            ['He', ( 0., 0.    , 0. )],
+            ['He', ( 0., 0.    , r  )]
+        ]
+        mol.charge = 1
+        mol.spin = 1
+
+    elif molecule == 'he2':
+        mol.atom = [
+            ['He', ( 0., 0.    , 0. )],
+            ['He', ( 0., 0.    , r  )]
+        ]
+
+    elif molecule == 'h2h2':
+        mol.atom = [
+            ['H', ( 0., 0.    , 0. )],
+            ['H', ( 0., 0.    , r  )],
+            ['H', ( dist, 0.    , 0. )],
+            ['H', ( dist, 0.    , r  )],            
+        ]
+ 
+    elif molecule == 'h4':
+        mol.atom = [
+            ['H', ( 0., 0.    , 0. )],
+            ['H', ( 0., 0.    , r  )],
+            ['H', ( 0., 0.    , 2*r )],
+            ['H', ( 0., 0.    , 3*r )]
+        ]
+
+    elif molecule == 'h3+':
+        mol.atom = [
+            ['H', ( 0., 0.    , 0. )],
+            ['H', ( 0., 0.    , r  )],
+            ['H', ( 0., 0.    , 2*r )]]
+        mol.charge = 1
+        
+    elif molecule == 'lih':        
+        mol.atom = [
+            ['H', ( 0., 0.    , 0. )],
+            ['Li', ( 0., 0.    , r )]
+            ]
+
+    elif molecule == 'hf':
+        # This model is like an impurity model: there is no virtual orbitals!
+        mol.atom = [
+            ['H', ( 0., 0.    , 0. )],
+            ['F', ( 0., 0.    , r )]
+            ]
+
+    mol.basis = basis
+    mol.symmetry = True
+    mol.verbose = verbose
+    mol.build()
+    return mol
