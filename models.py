@@ -68,6 +68,16 @@ def get_model(molecule, basis, r, dist=10.0, verbose=0):
             ['F', ( 0., 0.    , r )]
             ]
 
+    elif molecule == 'n2':
+        mol.atom = [
+            ['N', ( 0., 0.    , 0. )],
+            ['N', ( 0., 0.    , r )]
+            ]
+
+    else: 
+        print("error: no such molecule!")
+        return 0
+        
     mol.basis = basis
     mol.symmetry = True
     mol.verbose = verbose

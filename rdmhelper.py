@@ -91,12 +91,13 @@ def genRDM2act(no,neleca,nelecb,ci0):
 # <i^+j^+k^+lmn>
 def genRDM3act(no,neleca,nelecb,ci0):
     dm3act = np.zeros((2*no,2*no,2*no,2*no,2*no,2*no))
+    # <i^+j^+k^+lmn> (i>j>k,l>m>n)
     for i in range(2*no):
-        for j in range(2*no):
-            for k in range(2*no):
+        for j in range(i):
+            for k in range(j):
                 for l in range(2*no):
-                    for m in range(2*no):
-                        for n in range(2*no):
+                    for m in range(l):
+                        for n in range(m):
                             nea,neb = neleca,nelecb
                             # apply n
                             kn = n//2
@@ -160,8 +161,12 @@ def genRDM3act(no,neleca,nelecb,ci0):
                             if nea<0 or neb<0: continue
                             if nea == neleca and neb == nelecb:
                                 dm3act[i,j,k,l,m,n] = np.dot(tmp.flatten(), ci0.flatten())
+    # <i^+j^+k^+lmn> (i>j>k,l>m>n)
+    dm3act = dm3act + dm3act.transpose(2,0,1,3,4,5) + dm3act.transpose(1,2,0,3,4,5) \
+            - dm3act.transpose(1,0,2,3,4,5) - dm3act.transpose(0,2,1,3,4,5) - dm3act.transpose(2,1,0,3,4,5) 
+    dm3act = dm3act + dm3act.transpose(0,1,2,5,3,4) + dm3act.transpose(0,1,2,4,5,3) \
+            - dm3act.transpose(0,1,2,4,3,5) - dm3act.transpose(0,1,2,3,5,4) - dm3act.transpose(0,1,2,5,4,3)
     return dm3act
-
 
 # <i^+j^+k^+l^+mnpq>
 def genRDM4act(no,neleca,nelecb,ci0):

@@ -7,6 +7,8 @@ from openfermion.ops import FermionOperator
 from openfermion.linalg import get_sparse_operator
 from opt_einsum import contract as einsum
 
+# Uncontracted NEVPT2 via Finite Different & Direct Sum [OpenFermion]
+
 def setup_integrals(mol,mf,e_hf,mc,e_casscf,ifHartreeFock,ifSpinAverage,debug):
     if debug: print('\nsetup_integrals: ifHartreeFock=',ifHartreeFock,' ifSpinAverage=',ifSpinAverage)
         
@@ -14,8 +16,10 @@ def setup_integrals(mol,mf,e_hf,mc,e_casscf,ifHartreeFock,ifSpinAverage,debug):
     norb = mol.nao
     if ifHartreeFock:
         if debug: print('MP partition')
+        if mol.nelectron%2 != 0:
+            print("WARNING: the current setup works only for Closed-Shell case !!!")
         nc = mol.nelectron//2
-        no = 0
+        no = 0 
         neleca,nelecb = (0,0)
     else:
         if debug: print('Dyall Hamiltonian')
@@ -231,40 +235,56 @@ def setup_ptinfo0(mol,h1spin0,h2spin0A,v1spin,v2spinA,e0dyall,debug=False):
     e1gs = v0gs.T.dot(Vn.dot(v0gs))
     return nbas,sbas,sabasis,H0,V,vbas,H0n,Vn,neff,neffex,e0ex,e0gs,e1gs,v0gs,v0gs_full,v0ex_full
 
-def reference_ptn(e0gs,e1gs,v0gs,H0n,Vn,nmax=2):
-    beta = 1.0
+def reference_ptn(e0gs,e1gs,v0gs,H0n,Vn,nmax=6,beta=1.0,eps=1.e-10):
     neff = H0n.shape[0]
     Imat = np.identity(neff)
     Pmat = einsum('i,j->ij',v0gs,v0gs)
     Qmat = Imat - Pmat
-    Aeff = (H0n - e0gs*Imat) + beta*Pmat + 1.e-10*np.diag(Imat)
+    Aeff = (H0n - e0gs*Imat) + beta*Pmat + eps*np.diag(Imat)
     psilst = [v0gs]
     enlst = [e0gs,e1gs]
-    for n in range(2,nmax+1):
-        # rhs5 = -Qmat.dot(Vn.dot(psi4) - e1gs*psi4 - e2gs*psi3 - e3gs*psi2 - e2gs*psi3)
+    for n in range(2,nmax+1): # n - order of PT for energy
+        # rhs1 = -Qmat.dot(Vn.dot(psi0)) [n=2]
+        # rhs2 = -Qmat.dot(Vn.dot(psi1) - e1gs*psi1) [n=3]
+        # rhs3 = -Qmat.dot(Vn.dot(psi2) - e1gs*psi2 - e2gs*psi1) [n=4]
+        # rhs4 = -Qmat.dot(Vn.dot(psi3) - e1gs*psi3 - e2gs*psi2 - e3gs*psi1) [n=5]
+        # rhs5 = -Qmat.dot(Vn.dot(psi4) - e1gs*psi4 - e2gs*psi3 - e3gs*psi2 - e2gs*psi3) [n=6]
         rhs = Vn.dot(psilst[n-2]) # O(V[n-1])
-        for m in range(1,n-2):
-            rhs -= enlst[n-1-m]*psilst[m]
+        for m in range(1,n-1):
+            rhs -= enlst[n-1-m]*psilst[m] # sum is n-1
         rhs = -Qmat.dot(rhs)
         psinminus1 = scipy.linalg.solve(Aeff,rhs)
         en = v0gs.T.dot(Vn.dot(psinminus1))
         psilst.append(psinminus1)
         enlst.append(en)
-    return enlst[2:]
+    return enlst
 
-def reference_ptnFiniteDifference(H0n,Vn):
+def reference_ptnLinearEquation(H0n,Vn,nmax=6,beta=1.0,eps=1.e-10):
+    e,v = scipy.linalg.eigh(H0n)
+    e0gs = e[0]
+    v0gs = v[:,0]
+    e1gs = v0gs.T.dot(Vn.dot(v0gs))
+    enlst = reference_ptn(e0gs,e1gs,v0gs,H0n,Vn,nmax,beta,eps)
+    return enlst
+
+def reference_ptnFiniteDifference(H0n,Vn,nmax=6,eps=0.1,order=11):
     def efun(x):
         return scipy.linalg.eigh(H0n + x*Vn)[0][0]
         
     from scipy.misc import derivative
-    eps = 0.1
-    f2=derivative(efun, 0, dx=eps, n=2, order=25)/2
-    f3=derivative(efun, 0, dx=eps, n=3, order=25)/6
-    f4=derivative(efun, 0, dx=eps, n=4, order=25)/24
-    f5=derivative(efun, 0, dx=eps, n=5, order=25)/120
-    f6=derivative(efun, 0, dx=eps, n=6, order=25)/720
-    return (f2,f3,f4,f5,f6)
-
+    f0=derivative(efun, 0, dx=eps, n=0, order=order)
+    f1=derivative(efun, 0, dx=eps, n=1, order=order)
+    f2=derivative(efun, 0, dx=eps, n=2, order=order)/2
+    if nmax == 2: return (f0,f1,f2)
+    f3=derivative(efun, 0, dx=eps, n=3, order=order)/6
+    if nmax == 3: return (f0,f1,f2,f3)
+    f4=derivative(efun, 0, dx=eps, n=4, order=order)/24
+    if nmax == 4: return (f0,f1,f2,f3,f4)
+    f5=derivative(efun, 0, dx=eps, n=5, order=order)/120
+    if nmax == 5: return (f0,f1,f2,f3,f4,f5)
+    f6=derivative(efun, 0, dx=eps, n=6, order=order)/720
+    return (f0,f1,f2,f3,f4,f5,f6)
+    
 def get_ptinfo1(mol, ptinfo0, debug=False):
     if debug: print('\nget_ptinfo1')
     # unpack information
