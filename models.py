@@ -61,6 +61,12 @@ def get_model(molecule, basis, r, dist=10.0, verbose=0):
             ['Li', ( 0., 0.    , r )]
             ]
 
+    elif molecule == 'li2':        
+        mol.atom = [
+            ['Li', ( 0., 0.    , 0. )],
+            ['Li', ( 0., 0.    , r )]
+            ]
+
     elif molecule == 'hf':
         # This model is like an impurity model: there is no virtual orbitals!
         mol.atom = [
@@ -74,6 +80,13 @@ def get_model(molecule, basis, r, dist=10.0, verbose=0):
             ['N', ( 0., 0.    , r )]
             ]
 
+    elif molecule == 'h2o':
+        mol.atom = [
+            ['O',          0.00000,        0.00000,        0.11779],
+            ['H',          0.00000,        0.75545,       -0.47116],
+            ['H',          0.00000,       -0.75545,       -0.47116]
+        ]
+        
     else: 
         print("error: no such molecule!")
         return 0

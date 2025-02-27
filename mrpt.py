@@ -91,16 +91,17 @@ def genH0fink(h1,h2,orblst_c,orblst_a,orblst_v,orblst_i,orblst_f):
     h2fink[np.ix_(orblst_v,orblst_v,orblst_v,orblst_v)] = h2[np.ix_(orblst_v,orblst_v,orblst_v,orblst_v)]
     h2fink[np.ix_(orblst_a,orblst_a,orblst_a,orblst_a)] = h2[np.ix_(orblst_a,orblst_a,orblst_a,orblst_a)]
     # additional interactions: [XX|YY],[XY|YX],[YY|XX],[YX|XY]
+    # c<->a
     h2fink[np.ix_(orblst_c,orblst_c,orblst_a,orblst_a)] = h2[np.ix_(orblst_c,orblst_c,orblst_a,orblst_a)]
     h2fink[np.ix_(orblst_c,orblst_a,orblst_a,orblst_c)] = h2[np.ix_(orblst_c,orblst_a,orblst_a,orblst_c)]
     h2fink[np.ix_(orblst_a,orblst_a,orblst_c,orblst_c)] = h2[np.ix_(orblst_a,orblst_a,orblst_c,orblst_c)]
     h2fink[np.ix_(orblst_a,orblst_c,orblst_c,orblst_a)] = h2[np.ix_(orblst_a,orblst_c,orblst_c,orblst_a)]
-    
+    # c<->v
     h2fink[np.ix_(orblst_c,orblst_c,orblst_v,orblst_v)] = h2[np.ix_(orblst_c,orblst_c,orblst_v,orblst_v)]
     h2fink[np.ix_(orblst_c,orblst_v,orblst_v,orblst_c)] = h2[np.ix_(orblst_c,orblst_v,orblst_v,orblst_c)]
     h2fink[np.ix_(orblst_v,orblst_v,orblst_c,orblst_c)] = h2[np.ix_(orblst_v,orblst_v,orblst_c,orblst_c)]
     h2fink[np.ix_(orblst_v,orblst_c,orblst_c,orblst_v)] = h2[np.ix_(orblst_v,orblst_c,orblst_c,orblst_v)]
-    
+    # a<->v
     h2fink[np.ix_(orblst_a,orblst_a,orblst_v,orblst_v)] = h2[np.ix_(orblst_a,orblst_a,orblst_v,orblst_v)]
     h2fink[np.ix_(orblst_a,orblst_v,orblst_v,orblst_a)] = h2[np.ix_(orblst_a,orblst_v,orblst_v,orblst_a)]
     h2fink[np.ix_(orblst_v,orblst_v,orblst_a,orblst_a)] = h2[np.ix_(orblst_v,orblst_v,orblst_a,orblst_a)]
@@ -120,11 +121,12 @@ def genH0fink2(h1,h2,h1act,h1eff,orblst_c,orblst_a,orblst_v,orblst_i,orblst_f):
     h2fink2[np.ix_(orblst_v,orblst_v,orblst_v,orblst_v)] = h2[np.ix_(orblst_v,orblst_v,orblst_v,orblst_v)]
     h2fink2[np.ix_(orblst_a,orblst_a,orblst_a,orblst_a)] = h2[np.ix_(orblst_a,orblst_a,orblst_a,orblst_a)]
     # additional interactions: [XX|YY],[XY|YX],[YY|XX],[YX|XY]
+    # c<->v
     h2fink2[np.ix_(orblst_c,orblst_c,orblst_v,orblst_v)] = h2[np.ix_(orblst_c,orblst_c,orblst_v,orblst_v)]
     h2fink2[np.ix_(orblst_c,orblst_v,orblst_v,orblst_c)] = h2[np.ix_(orblst_c,orblst_v,orblst_v,orblst_c)]
     h2fink2[np.ix_(orblst_v,orblst_v,orblst_c,orblst_c)] = h2[np.ix_(orblst_v,orblst_v,orblst_c,orblst_c)]
     h2fink2[np.ix_(orblst_v,orblst_c,orblst_c,orblst_v)] = h2[np.ix_(orblst_v,orblst_c,orblst_c,orblst_v)]
-    
+    # a<->v
     h2fink2[np.ix_(orblst_a,orblst_a,orblst_v,orblst_v)] = h2[np.ix_(orblst_a,orblst_a,orblst_v,orblst_v)]
     h2fink2[np.ix_(orblst_a,orblst_v,orblst_v,orblst_a)] = h2[np.ix_(orblst_a,orblst_v,orblst_v,orblst_a)]
     h2fink2[np.ix_(orblst_v,orblst_v,orblst_a,orblst_a)] = h2[np.ix_(orblst_v,orblst_v,orblst_a,orblst_a)]
@@ -185,19 +187,28 @@ def pt2classified(H0n,Vn,cmap,beta=1.0,eps=1.e-10,iprt=0):
     # Partition
     e2sum = 0.0
     # 1
-    eSr = e2dict[(1, 0, -1, 0)] + e2dict[(1, 0, 0, -1)]
+    eSr = 0.0
+    if (1, 0, -1, 0) in e2dict: eSr += e2dict[(1, 0, -1, 0)] # remove alpha
+    if (1, 0, 0, -1) in e2dict: eSr += e2dict[(1, 0, 0, -1)] # remove beta
     e2sum += eSr
     # 2
-    eSi = e2dict[(0, -1, 1, 0)] + e2dict[(0, -1, 0, 1)]
+    eSi = 0.0
+    if (0, -1, 1, 0) in e2dict: eSi += e2dict[(0, -1, 1, 0)] # add alpha
+    if (0, -1, 0, 1) in e2dict: eSi += e2dict[(0, -1, 0, 1)] # add beta
     e2sum += eSi
     # 3
-    eSijrs = e2dict[(2, -2, 0, 0)]
+    eSijrs = 0.0
+    if (2, -2, 0, 0) in e2dict: eSijrs += e2dict[(2, -2, 0, 0)] # MP2 like
     e2sum += eSijrs
     # 4
-    eSijr = e2dict[(1, -2, 1, 0)] + e2dict[(1, -2, 0, 1)]
+    eSijr = 0.0
+    if (1, -2, 1, 0) in e2dict: eSijr += e2dict[(1, -2, 1, 0)]
+    if (1, -2, 0, 1) in e2dict: eSijr += e2dict[(1, -2, 0, 1)]
     e2sum += eSijr
     # 5
-    eSrsi = e2dict[(2, -1, -1, 0)] + e2dict[(2, -1, 0, -1)]
+    eSrsi = 0.0
+    if (2, -1, -1, 0) in e2dict: eSrsi += e2dict[(2, -1, -1, 0)] 
+    if (2, -1, 0, -1) in e2dict: eSrsi += e2dict[(2, -1, 0, -1)]
     e2sum += eSrsi
     # 6
     eSrs = 0.0
